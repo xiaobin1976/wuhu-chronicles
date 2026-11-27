@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>神州陆沉：烽火录</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="src/styles/main.css" />
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- ==================== 1. 纯正主机级东方水墨金石游戏主封面 ==================== -->
+  <div id="titleScreen" class="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#06070a]">
+    <!-- 动态呼吸推拉古战场原画与水墨云雾粒子层 -->
+    <img id="heroBgImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="神州陆沉" class="absolute inset-0 w-full h-full object-cover object-center opacity-85 ken-burns-bg" />
+    <div class="absolute inset-0 bg-gradient-to-r from-[#050608]/92 via-[#07080c]/45 to-transparent"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#050608] via-transparent to-[#050608]/65"></div>
+    <canvas id="emberCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <!-- 主封面核心构图区（极致留白、书法印章、刀锋水墨菜单） -->
+    <div class="relative z-10 flex-1 flex flex-col justify-center px-8 sm:px-16 md:px-24 max-w-4xl">
+      <!-- 竖排纪年小篆引子 -->
+      <div class="flex items-center gap-3 text-amber-300/75 text-xs sm:text-sm tracking-[0.42em] font-serif-cn mb-3">
+        <span class="w-6 h-px bg-amber-500/60"></span>
+        <span>永嘉南渡山河碎 · 谁执残锋补苍天</span>
+      </div>
+
+      <!-- 镇魂主标题与秦汉朱砂方印 -->
+      <div class="flex items-start gap-4 mb-2">
+        <h1 class="text-5xl sm:text-6xl md:text-7xl font-black tracking-[0.12em] gold-gradient-text font-serif-cn leading-none whitespace-nowrap select-none">
+          神州陆沉
+        </h1>
+        <div class="mt-1 sm:mt-2 px-2 py-1.5 border-2 border-red-700 bg-red-950/75 text-red-200 font-serif-cn font-black text-sm sm:text-base leading-tight tracking-widest shadow-lg" style="writing-mode: vertical-rl;">
+          烽火录
+        </div>
+      </div>
+
+      <div class="w-48 sm:w-64 h-px bg-gradient-to-r from-amber-500/70 via-red-700/50 to-transparent mb-8 sm:mb-10"></div>
+
+      <!-- 纯正单机游戏无框水墨笔触主菜单 -->
+      <nav class="flex flex-col items-start gap-1.5">
+        <button id="btnStartTutorial" class="ink-menu-btn text-amber-200">
+          <span class="sword-cursor"></span>
+          <span>初入沙场 · 新手演武</span>
+        </button>
+        <button id="btnStartNew" class="ink-menu-btn">
+          <span class="sword-cursor"></span>
+          <span>踏入乱世 · 战役选卷</span>
+        </button>
+        <button id="btnContinueSave" class="ink-menu-btn hidden">
+          <span class="sword-cursor"></span>
+          <span id="continueLabel">再续前尘</span>
+        </button>
+        <button id="btnTitleCamp" class="ink-menu-btn">
+          <span class="sword-cursor"></span>
+          <span>将星列传</span>
+        </button>
+        <button id="btnTitleCodex" class="ink-menu-btn">
+          <span class="sword-cursor"></span>
+          <span>兵略机要</span>
+        </button>
+        <button id="btnTitleAudio" class="ink-menu-btn text-lg opacity-85">
+          <span class="sword-cursor"></span>
+          <span id="titleAudioLabel">雅乐 · 鸣</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- 右下角极克制的金石题款（无任何软件废话） -->
+    <div class="relative z-10 px-8 py-5 flex items-center justify-end pointer-events-none">
+      <div class="text-xs text-amber-200/40 font-serif-cn tracking-[0.35em]">岁次永嘉五年至永兴三年 · 九州编年卷</div>
+    </div>
+    <div id="titleHeroStrip" class="hidden"></div>
+  </div>
+
+  <!-- ==================== 1.5 九州山河战局舆图选章卷轴 (WORLD MAP CAMPAIGN SCROLL) ==================== -->
+  <div id="worldMapModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-3 sm:p-6">
+    <div class="aaa-panel w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-3.5 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-3 bg-black/50">
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-0.5 border border-red-700 bg-red-950/80 text-red-200 text-xs font-serif-cn font-bold">山河舆图</span>
+          <h2 class="text-lg sm:text-2xl font-black font-serif-cn gold-gradient-text tracking-widest">三十六卷北伐烽火录（五大篇章 · 十四奇关）</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 text-xs font-serif-cn bg-stone-950/90 px-3 py-1 border border-amber-500/30">
+            <span class="text-amber-300/80">天命烈度：</span>
+            <button id="diffNormalBtn" class="px-2.5 py-0.5 bg-amber-700/45 border border-amber-400 text-amber-100 font-bold">正史</button>
+            <button id="diffHardBtn" class="px-2.5 py-0.5 bg-transparent border border-stone-700 text-stone-400 hover:text-stone-200">修罗</button>
+          </div>
+          <select id="chapterSelect" class="hidden">
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option>
+          </select>
+          <button id="btnCloseWorldMap" class="aaa-btn px-3.5 py-1 text-xs">合卷返回 ✕</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll grid grid-cols-1 lg:grid-cols-12 gap-0">
+        <!-- 左侧：手绘古风九州山河舆图 Canvas -->
+        <div class="lg:col-span-7 relative bg-[#13110e] min-h-[300px] sm:min-h-[410px] flex items-center justify-center border-b lg:border-b-0 lg:border-r border-amber-500/25">
+          <canvas id="worldMapCanvas" class="w-full h-full block cursor-pointer"></canvas>
+          <div class="absolute bottom-2.5 left-3 text-[11px] text-amber-200/60 font-serif-cn pointer-events-none">
+            点击舆图城池关隘可查阅各卷史事始末
+          </div>
+        </div>
+
+        <!-- 右侧：所选篇章史传详情与挥师大印 -->
+        <div class="lg:col-span-5 p-5 flex flex-col justify-between bg-gradient-to-b from-[#171411] to-[#0c0a09]">
+          <div>
+            <div id="wmEraBadge" class="text-xs text-amber-400/90 tracking-[0.22em] font-serif-cn mb-1">永嘉五年（公元311年）· 洛水断桥</div>
+            <h3 id="wmChapterTitle" class="text-2xl font-black font-serif-cn gold-gradient-text tracking-wider mb-3">卷一：永嘉血火·洛水孤鸿</h3>
+            <div class="h-px w-full bg-amber-500/25 mb-3.5"></div>
+            <p id="wmStorySynopsis" class="text-xs sm:text-sm text-stone-300 leading-relaxed font-serif-cn mb-4"></p>
+
+            <div class="bg-black/45 border border-amber-500/20 p-3 space-y-2 text-xs font-serif-cn">
+              <div class="flex items-center justify-between">
+                <span class="text-stone-400">披甲出阵将星：</span>
+                <span id="wmHeroesList" class="text-amber-200 font-bold">祖逖 · 墨影 · 苏若兰</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-stone-400">当面强敌主帅：</span>
+                <span id="wmBossName" class="text-red-400 font-bold">刘曜铁骑先锋</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-stone-400">天时地利态势：</span>
+                <span id="wmTerrainHint" class="text-sky-300">洛水断桥 · 残阳火雨</span>
+              </div>
+            </div>
+
+            <!-- 六卷快捷竹简切换条 -->
+            <div id="wmActTabs" class="grid grid-cols-5 gap-1 mt-3"></div>
+            <div id="wmScrollList" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-2 max-h-36 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <div class="mt-5 pt-3 border-t border-amber-500/20 flex items-center justify-end gap-3">
+            <button id="btnLaunchCampaign" class="aaa-btn aaa-btn-crimson pulse-gold w-full py-3 text-base sm:text-lg font-black tracking-[0.25em] flex items-center justify-center gap-2">
+              <i data-lucide="swords" class="w-5 h-5"></i>
+              <span>击鼓出师 · 展卷开战</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 3D 战术主战场视图 (BATTLEFIELD VIEW) ==================== -->
+  <div id="battleScreen" class="fixed inset-0 z-10 hidden">
+    <!-- Three.js 3D 容器 -->
+    <div id="threeContainer" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+    <!-- 3D 单位头顶 HUD 投影层 -->
+    <div id="unitHudLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <!-- 顶部全局战术态势栏 -->
+    <header class="absolute top-0 inset-x-0 z-20 p-2 sm:p-3 pointer-events-none flex flex-wrap items-center justify-between gap-2">
+      <!-- 左侧：章节、回合、胜败目标 -->
+      <div class="aaa-panel rounded-lg px-3.5 py-2 pointer-events-auto flex items-center gap-3.5 max-w-full">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="hudChapterTitle" class="text-sm sm:text-base font-bold text-amber-300 font-serif-cn tracking-wide">第一幕：中流击楫·谯城夜袭</span>
+            <span id="hudWeatherBadge" class="text-[11px] px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/40 text-sky-200">夜雨烽火</span>
+          </div>
+          <div id="hudObjective" class="text-[11px] text-stone-300 mt-0.5 truncate max-w-[260px] sm:max-w-md">
+            战果目标：全歼敌军或斩杀敌将【石虎先锋】（祖逖不可败退）
+          </div>
+        </div>
+        <div class="h-8 w-px bg-amber-500/30 hidden sm:block"></div>
+        <div class="text-center shrink-0">
+          <div id="hudTurnText" class="text-xs sm:text-sm font-black text-amber-200">第 1 回合</div>
+          <div id="hudPhaseBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-900/80 text-emerald-200 border border-emerald-500/40">义军行动</div>
+        </div>
+        <div class="hidden md:flex items-center gap-2 text-xs bg-black/40 px-2.5 py-1 rounded border border-amber-500/20">
+          <span class="text-emerald-300 font-semibold">我军:<span id="hudAllyCount">5</span></span>
+          <span class="text-stone-500">/</span>
+          <span class="text-rose-400 font-semibold">敌军:<span id="hudEnemyCount">6</span></span>
+          <span class="text-stone-500">|</span>
+          <span class="text-amber-300 font-semibold">军资:<span id="hudGold">600</span>两</span>
+        </div>
+      </div>
+
+      <!-- 右侧：战术快捷工具条 -->
+      <div class="aaa-panel rounded-lg px-2 py-1.5 pointer-events-auto flex items-center gap-1.5 flex-wrap">
+        <button id="btnRotLeft" title="向左旋转沙盘 (Q)" class="aaa-btn p-1.5 rounded text-xs"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+        <button id="btnRotRight" title="向右旋转沙盘 (E)" class="aaa-btn p-1.5 rounded text-xs"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+        <button id="btnToggleCam" title="切换立体斜视/战略俯视" class="aaa-btn px-2.5 py-1.5 rounded text-xs flex items-center gap-1">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span id="camModeLabel" class="hidden sm:inline">立体沙盘</span>
+        </button>
+        <button id="btnToggleCutin" title="切换交锋特写演出与沙盘直接群攻模式" class="aaa-btn px-2.5 py-1.5 rounded text-xs flex items-center gap-1">
+          <i data-lucide="film" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span id="cutinModeLabel" class="hidden sm:inline">特写:开</span>
+        </button>
+        <button id="btnToggleSpeed" title="切换全局行军与对战动画速度" class="aaa-btn px-2.5 py-1.5 rounded text-xs flex items-center gap-1 border-amber-400/80 text-amber-200">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-yellow-300"></i>
+          <span id="speedModeLabel">常速1.0x</span>
+        </button>
+        <button id="btnOpenCamp" class="aaa-btn px-2.5 py-1.5 rounded text-xs flex items-center gap-1">
+          <i data-lucide="shield-plus" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>军帐</span>
+        </button>
+        <button id="btnOpenHelp" title="兵种克制与地形图鉴" class="aaa-btn p-1.5 rounded text-xs"><i data-lucide="help-circle" class="w-4 h-4"></i></button>
+        <button id="btnBattleAudio" title="开关背景古乐与战鼓音效" class="aaa-btn p-1.5 rounded text-xs"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+        <button id="btnBackTitle" title="返回主菜单" class="aaa-btn p-1.5 rounded text-xs"><i data-lucide="home" class="w-4 h-4"></i></button>
+        <button id="btnEndTurn" class="aaa-btn aaa-btn-crimson px-3 py-1.5 rounded text-xs font-bold tracking-wider flex items-center gap-1">
+          <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+          <span>结束回合</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 回合切换巨幅水墨金字横幅 -->
+    <div id="phaseBanner" class="fixed inset-x-0 top-1/3 z-30 pointer-events-none hidden flex-col items-center justify-center py-5 bg-gradient-to-r from-transparent via-black/85 to-transparent border-y border-amber-500/50">
+      <div id="phaseBannerSub" class="text-xs tracking-[0.35em] text-amber-400/90 uppercase mb-1">岁次甲戌</div>
+      <div id="phaseBannerMain" class="text-3xl sm:text-5xl font-black font-serif-cn gold-gradient-text tracking-[0.25em]">汉家义军 · 进击</div>
+    </div>
+
+    <!-- 顶部实时战报 Toast -->
+    <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+      <div class="aaa-panel px-4 py-2 rounded-full text-xs sm:text-sm text-amber-200 font-medium flex items-center gap-2 shadow-2xl border-amber-400/70">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        <span id="toastText">战况播报</span>
+      </div>
+    </div>
+
+    <!-- 交战前100%自动锁定目标对决面板（支持一键切换射程内任意目标，点确认立即开打！） -->
+    <div id="forecastPanel" style="z-index:36;" class="fixed top-14 sm:top-20 left-1/2 -translate-x-1/2 w-[95vw] max-w-xl max-h-[82vh] overflow-y-auto custom-scroll pointer-events-auto aaa-panel p-4 hidden shadow-[0_0_60px_rgba(0,0,0,0.98)]">
+      <!-- 多目标一键切换横条 -->
+      <div class="mb-2.5 pb-2 border-b border-amber-500/25">
+        <div class="text-[11px] text-amber-300/90 mb-1.5 font-bold flex items-center justify-between">
+          <span id="fcTargetHintLabel">🎯 已自动锁定射程内目标（点击下方按钮可切换对象）：</span>
+          <span class="text-[10px] text-stone-400">选定后点击底部红色按钮立即开打</span>
+        </div>
+        <div id="fcTargetSwitchBar" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+      <div class="flex items-center justify-between text-xs text-amber-300/90 border-b border-amber-500/25 pb-2 mb-2.5">
+        <span id="forecastSkillName" class="font-bold tracking-wider flex items-center gap-1.5">
+          <i data-lucide="crosshair" class="w-4 h-4 text-red-400"></i>
+          <span>交战推演 · 普通攻击</span>
+        </span>
+        <span id="forecastAdvTags" class="flex items-center gap-1.5"></span>
+      </div>
+      <div class="grid grid-cols-11 items-center gap-2">
+        <!-- 我方预测 -->
+        <div class="col-span-5 bg-emerald-950/35 border border-emerald-500/35 rounded-lg p-2 flex flex-col gap-1">
+          <div class="flex items-center gap-2">
+            <img id="fcAttImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="攻方" class="w-11 h-11 rounded object-cover border border-emerald-400/70 shrink-0" />
+            <div class="min-w-0">
+              <div id="fcAttName" class="text-xs font-bold text-emerald-200 truncate">祖逖</div>
+              <div id="fcAttHp" class="text-[11px] text-stone-300">HP 120 → 105</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1 text-center bg-black/45 rounded p-1 mt-1">
+            <div><div class="text-[10px] text-stone-400">预计伤害</div><div id="fcAttDmg" class="text-sm font-black text-amber-300">42</div></div>
+            <div><div class="text-[10px] text-stone-400">命中率</div><div id="fcAttHit" class="text-sm font-bold text-white">95%</div></div>
+            <div><div class="text-[10px] text-stone-400">暴击率</div><div id="fcAttCrit" class="text-sm font-bold text-rose-400">25%</div></div>
+          </div>
+        </div>
+
+        <!-- VS 剑戟图标 -->
+        <div class="col-span-1 flex flex-col items-center justify-center text-amber-400 font-serif-cn font-black text-base">
+          <span>对</span>
+          <span>决</span>
+        </div>
+
+        <!-- 敌方预测 -->
+        <div class="col-span-5 bg-rose-950/35 border border-rose-500/35 rounded-lg p-2 flex flex-col gap-1">
+          <div class="flex items-center gap-2 justify-end text-right">
+            <div class="min-w-0">
+              <div id="fcDefName" class="text-xs font-bold text-rose-200 truncate">羯胡重骑</div>
+              <div id="fcDefHp" class="text-[11px] text-stone-300">HP 95 → 53</div>
+            </div>
+            <img id="fcDefImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="守方" class="w-11 h-11 rounded object-cover border border-rose-400/70 shrink-0" />
+          </div>
+          <div id="fcDefStatsBox" class="grid grid-cols-3 gap-1 text-center bg-black/45 rounded p-1 mt-1">
+            <div><div class="text-[10px] text-stone-400">反击伤害</div><div id="fcDefDmg" class="text-sm font-black text-rose-300">15</div></div>
+            <div><div class="text-[10px] text-stone-400">命中率</div><div id="fcDefHit" class="text-sm font-bold text-white">80%</div></div>
+            <div><div class="text-[10px] text-stone-400">暴击率</div><div id="fcDefCrit" class="text-sm font-bold text-amber-300">5%</div></div>
+          </div>
+        </div>
+      </div>
+
+            <div id="fcAoeSummaryBox" class="hidden mt-2.5 px-3 py-2 rounded bg-amber-950/55 border border-amber-400/50 text-[11px] text-amber-100 leading-relaxed"></div>
+      <div class="flex items-center justify-end gap-2.5 mt-3">
+        <button id="btnCancelForecast" class="aaa-btn px-4 py-1.5 rounded text-xs">返回重选招式</button>
+        <button id="btnConfirmForecast" class="aaa-btn aaa-btn-crimson px-5 py-1.5 rounded text-xs font-bold tracking-wider flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span id="fcConfirmBtnLabel">立即出招！</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 左下角：选中武将 & 地形详情卡 -->
+    <div id="unitInfoCard" class="fixed bottom-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-96 aaa-panel rounded-xl p-3 pointer-events-auto transition-all">
+      <div class="flex items-start gap-3">
+        <div class="relative shrink-0">
+          <img id="uiUnitAvatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="武将立绘" class="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border-2 border-amber-400 shadow-lg" />
+          <span id="uiUnitLv" class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.2 text-[10px] font-bold bg-stone-950 border border-amber-400 text-amber-200 rounded">Lv.3</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5 truncate">
+              <span id="uiUnitName" class="text-sm sm:text-base font-bold text-amber-200 font-serif-cn truncate">祖逖</span>
+              <span id="uiUnitClass" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/60 border border-amber-500/40 text-amber-200 shrink-0">乞活统帅</span>
+            </div>
+            <span id="uiTerrainBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 border border-stone-600 text-stone-200 shrink-0">平地 · 防+0</span>
+          </div>
+
+          <!-- HP & 战意条 -->
+          <div class="mt-1.5 space-y-1">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="text-emerald-300 font-bold w-7">兵力</span>
+              <div class="flex-1 h-2 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
+                <div id="uiHpBar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+              <span id="uiHpText" class="text-stone-200 font-mono w-16 text-right">130/130</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="text-amber-300 font-bold w-7">真气</span>
+              <div class="flex-1 h-2 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
+                <div id="uiMpBar" class="h-full bg-gradient-to-r from-amber-600 to-yellow-300 transition-all duration-300" style="width: 60%"></div>
+              </div>
+              <span id="uiMpText" class="text-amber-200 font-mono w-16 text-right">60/100</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="text-fuchsia-300 font-bold w-7">天命</span>
+              <div class="flex-1 h-1.5 bg-stone-900 rounded-full overflow-hidden border border-fuchsia-500/40">
+                <div id="uiAwakenBar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-400 to-yellow-200 transition-all duration-300" style="width: 70%"></div>
+              </div>
+              <span id="uiAwakenText" class="text-fuchsia-200 font-mono w-16 text-right">70%</span>
+            </div>
+          </div>
+
+          <!-- 五维数值 -->
+          <div class="grid grid-cols-5 gap-1 mt-2 pt-1.5 border-t border-amber-500/20 text-[11px] text-center">
+            <div><span class="text-stone-400">攻</span> <b id="uiAtk" class="text-amber-200">34</b></div>
+            <div><span class="text-stone-400">防</span> <b id="uiDef" class="text-amber-200">18</b></div>
+            <div><span class="text-stone-400">敏</span> <b id="uiAgi" class="text-amber-200">16</b></div>
+            <div><span class="text-stone-400">暴</span> <b id="uiCrit" class="text-amber-200">20%</b></div>
+            <div><span class="text-stone-400">移</span> <b id="uiMove" class="text-sky-300">4</b></div>
+          </div>
+        </div>
+      </div>
+      <div id="uiPassiveDesc" class="mt-2 text-[11px] text-amber-100/80 bg-black/35 px-2.5 py-1 rounded border border-amber-500/15 truncate">
+        特性【闻鸡起舞】：周身2格内汉军命中+15%、暴击+15%
+      </div>
+    </div>
+
+    <!-- 右下角：战棋指令菜单 (TACTICAL COMMAND MENU) -->
+    <div id="actionMenu" class="fixed bottom-48 sm:bottom-4 right-3 z-20 w-48 sm:w-56 aaa-panel rounded-xl p-2.5 hidden flex-col gap-1.5">
+      <div class="text-[11px] text-amber-400/90 font-semibold tracking-wider px-1 pb-1 border-b border-amber-500/25 flex items-center justify-between">
+        <span>军令抉择</span>
+        <span id="actionHintPos" class="font-mono text-[10px] text-stone-400">(4,6)</span>
+      </div>
+      <button id="cmdAttack" class="aaa-btn px-3 py-2 rounded text-xs sm:text-sm font-bold flex items-center justify-between">
+        <span class="flex items-center gap-2"><i data-lucide="sword" class="w-4 h-4 text-rose-400"></i> 挥刃攻击</span>
+        <span id="cmdAtkRangeBadge" class="text-[10px] text-stone-300">射程1</span>
+      </button>
+      <div id="cmdSkillList" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto custom-scroll pr-0.5"></div>
+      <button id="cmdMechanism" class="aaa-btn aaa-btn-crimson px-3 py-2 rounded text-xs sm:text-sm font-bold hidden items-center justify-between">
+        <span id="cmdMechLabel">💥 触发奇关机关</span>
+        <span id="cmdMechSub" class="text-[10px] text-amber-200">奇谋</span>
+      </button>
+      <button id="cmdBeacon" class="aaa-btn aaa-btn-crimson px-3 py-2 rounded text-xs sm:text-sm font-bold hidden items-center justify-between">
+        <span class="flex items-center gap-2">🔥 点燃烽火</span>
+        <span class="text-[10px] text-amber-200">全军+40真气</span>
+      </button>
+      <button id="cmdQiPill" class="aaa-btn px-3 py-1.5 rounded text-xs font-bold hidden items-center justify-between border-sky-400/60 text-sky-200">
+        <span id="cmdQiPillLabel">🧪 服回气丹</span>
+        <span class="text-[10px] text-sky-300">+55真气·不耗回合</span>
+      </button>
+      <button id="cmdWait" class="aaa-btn px-3 py-2 rounded text-xs sm:text-sm font-semibold flex items-center justify-between">
+        <span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> 调息聚气</span>
+        <span class="text-[10px] text-emerald-300">真气+28</span>
+      </button>
+      <button id="cmdUndo" class="aaa-btn px-3 py-1.5 rounded text-xs text-stone-300 flex items-center justify-center gap-1.5">
+        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+        <span>悔步重选</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 《忍者武雷传》式宽银幕横版死斗剧场 (BATTLE CUT-IN CINEMA) ==================== -->
+  <div id="cutinOverlay" class="fixed inset-0 z-40 hidden flex-col justify-between bg-black/90">
+    <!-- 上电影黑边 -->
+    <div class="h-12 sm:h-16 bg-black border-b border-amber-500/40 flex items-center justify-between px-6">
+      <div class="flex items-center gap-2 text-amber-300 text-xs sm:text-sm tracking-widest font-serif-cn">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+        <span id="cutinBannerTitle">沙场死斗 · 谯城渡口</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnCutinSpeed" class="aaa-btn px-2.5 py-1 rounded text-xs text-amber-200">⚡ 常速1.0x</button>
+        <button id="btnSkipCutin" class="aaa-btn px-3 py-1 rounded text-xs">跳过特写</button>
+      </div>
+    </div>
+
+    <!-- 中央横版动态交战 Canvas -->
+    <div class="relative flex-1 w-full overflow-hidden flex items-center justify-center">
+      <canvas id="cutinCanvas" class="w-full h-full block"></canvas>
+
+      <!-- 大招释放：斜切刀锋双眸眼神特写分镜 (Diagonal Eye Close-Up Cut-in) -->
+      <div id="cutinSkillSplash" class="absolute inset-0 pointer-events-none hidden items-center justify-center bg-black/70 overflow-hidden">
+        <div class="w-[115%] bg-gradient-to-r from-black via-red-950/95 to-black border-y-4 border-amber-400 py-3 sm:py-5 px-10 flex items-center justify-center gap-6 shadow-[0_0_50px_rgba(220,38,38,0.75)] slash-cutin-anim">
+          <div class="relative w-44 sm:w-64 h-20 sm:h-24 overflow-hidden border-2 border-amber-300 shrink-0">
+            <img id="splashAvatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="眼神特写" class="w-full h-64 object-cover object-top -mt-12 scale-125 contrast-125" />
+            <div class="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-black/60"></div>
+          </div>
+          <div class="min-w-0">
+            <div id="splashQuote" class="text-xs sm:text-base text-amber-200 tracking-[0.2em] font-serif-cn mb-1 italic">“我祖逖今日过江北伐，不救回中原百姓，绝不活着回来！”</div>
+            <div id="splashSkillTitle" class="text-4xl sm:text-6xl font-black font-serif-cn gold-gradient-text tracking-[0.28em]">中流击楫</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 左右交战名牌与动态血条 -->
+      <div class="absolute bottom-3 inset-x-4 sm:inset-x-10 flex items-end justify-between gap-4 pointer-events-none">
+        <!-- 左侧我军/攻方 -->
+        <div class="aaa-panel rounded-lg p-2.5 w-44 sm:w-64 flex items-center gap-2.5 border-emerald-400/60">
+          <img id="ciLeftImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="左方" class="w-12 h-12 sm:w-14 sm:h-14 rounded object-cover border border-emerald-400 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div id="ciLeftName" class="text-xs sm:text-sm font-bold text-emerald-200 truncate">祖逖</div>
+            <div class="relative w-full h-3 bg-stone-950 rounded-full overflow-hidden border border-stone-600 mt-1 shadow-inner">
+              <div id="ciLeftGhostBar" class="absolute inset-y-0 left-0 bg-amber-100/90 transition-all duration-500 ease-out" style="width:100%"></div>
+              <div id="ciLeftHpBar" class="relative h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 transition-all duration-100" style="width:100%"></div>
+            </div>
+            <div id="ciLeftHpVal" class="text-[11px] font-mono text-stone-200 mt-0.5">130 / 130</div>
+          </div>
+        </div>
+
+        <!-- 右侧敌军/守方 -->
+        <div class="aaa-panel rounded-lg p-2.5 w-44 sm:w-64 flex items-center gap-2.5 border-rose-400/60 flex-row-reverse text-right">
+          <img id="ciRightImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="右方" class="w-12 h-12 sm:w-14 sm:h-14 rounded object-cover border border-rose-400 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div id="ciRightName" class="text-xs sm:text-sm font-bold text-rose-200 truncate">石虎先锋</div>
+            <div class="relative w-full h-3 bg-stone-950 rounded-full overflow-hidden border border-stone-600 mt-1 shadow-inner">
+              <div id="ciRightGhostBar" class="absolute inset-y-0 left-0 bg-amber-100/90 transition-all duration-500 ease-out" style="width:100%"></div>
+              <div id="ciRightHpBar" class="relative h-full bg-gradient-to-r from-rose-700 via-rose-500 to-orange-400 transition-all duration-100" style="width:100%"></div>
+            </div>
+            <div id="ciRightHpVal" class="text-[11px] font-mono text-stone-200 mt-0.5">160 / 160</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下电影黑边字幕 -->
+    <div id="cutinLogBar" class="h-12 sm:h-16 bg-black border-t border-amber-500/40 flex items-center justify-center px-6 text-xs sm:text-base text-amber-100 tracking-wider font-serif-cn">
+      两军短兵相接，杀声震天！
+    </div>
+  </div>
+
+  <!-- ==================== 4. 战前/战后史诗剧情对话层 (STORY DIALOGUE OVERLAY) ==================== -->
+  <div id="dialogueOverlay" class="fixed inset-0 z-40 hidden flex-col justify-end bg-black/65 p-4 sm:p-8">
+    <div class="max-w-4xl w-full mx-auto aaa-panel rounded-2xl p-4 sm:p-6 border-amber-400/70 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-amber-500/25 pb-2.5 mb-4">
+        <div id="dlgStageHeader" class="text-xs sm:text-sm text-amber-400 tracking-widest font-bold">永嘉七年（公元313年）· 淮水谯城渡</div>
+        <button id="btnSkipDialogue" class="aaa-btn px-3 py-1 rounded text-xs">跳过剧情 ▸▸</button>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
+        <img id="dlgPortrait" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="说话者" class="w-24 h-24 sm:w-32 sm:h-32 rounded-xl object-cover border-2 border-amber-400 shadow-xl shrink-0" />
+        <div class="flex-1 min-w-0 w-full">
+          <div class="flex items-center gap-2 mb-2">
+            <span id="dlgSpeaker" class="text-lg sm:text-xl font-black text-amber-300 font-serif-cn">祖逖（字士稚）</span>
+            <span id="dlgTitleTag" class="text-xs px-2 py-0.5 rounded bg-amber-950 border border-amber-500/40 text-amber-200">镇西将军 · 乞活军主帅</span>
+          </div>
+          <p id="dlgContent" class="text-sm sm:text-base text-stone-100 leading-relaxed min-h-[4.2rem] font-serif-cn"></p>
+          <div class="flex justify-end mt-3">
+            <button id="btnNextDialogue" class="aaa-btn aaa-btn-crimson px-5 py-2 rounded text-xs sm:text-sm font-bold tracking-wider flex items-center gap-1.5">
+              <span>继续</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4.5 章回开篇大白话故事铺垫卷轴 (CHAPTER STORY INTRO) ==================== -->
+  <div id="chapterIntroModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/92 p-4 sm:p-8">
+    <div class="aaa-panel max-w-2xl w-full p-6 sm:p-8 border-amber-400/75 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-4">
+        <span id="ciStoryEra" class="text-xs sm:text-sm text-amber-400 font-bold tracking-widest">故事背景前情</span>
+        <button id="btnSkipStoryIntro" class="aaa-btn px-3 py-1 text-xs">直接上阵 ▸▸</button>
+      </div>
+      <h2 id="ciStoryTitle" class="text-2xl sm:text-3xl font-black font-serif-cn gold-gradient-text mb-4">序章：洛阳城外·演武练兵</h2>
+      <div id="ciStoryBody" class="space-y-3 text-sm sm:text-base text-stone-200 leading-relaxed"></div>
+      <div class="mt-6 pt-4 border-t border-amber-500/25 flex justify-end">
+        <button id="btnEnterFromStory" class="aaa-btn aaa-btn-crimson pulse-gold px-7 py-2.5 text-sm sm:text-base font-bold tracking-widest flex items-center gap-2">
+          <span>看明白了 · 进入战场</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4.8 新手村黑灰半透明挖空聚光灯实战教学引导层 (SPOTLIGHT TUTORIAL) ==================== -->
+  <div id="tutorialOverlay" class="fixed inset-0 z-40 hidden pointer-events-none">
+    <!-- 上下左右四块黑灰半透明遮罩围出中央可点击透明挖空区（阻挡周围乱点，唯独镂空处可顺畅点击！） -->
+    <div id="tutMaskTop" class="fixed bg-black/78 pointer-events-auto left-0 top-0 right-0"></div>
+    <div id="tutMaskBottom" class="fixed bg-black/78 pointer-events-auto left-0 bottom-0 right-0"></div>
+    <div id="tutMaskLeft" class="fixed bg-black/78 pointer-events-auto left-0"></div>
+    <div id="tutMaskRight" class="fixed bg-black/78 pointer-events-auto right-0"></div>
+
+    <!-- 高亮挖空金色呼吸框（pointer-events-none 允许鼠标直接点穿到下面的武将或按钮！） -->
+    <div id="tutHoleBox" class="fixed pointer-events-none border-2 border-yellow-300 tut-hole-ring"></div>
+
+    <!-- 教官大白话指引讲解卡片 -->
+    <div id="tutCoachCard" class="fixed pointer-events-auto w-80 sm:w-96 aaa-panel p-4 border-amber-400 shadow-2xl z-50">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 bg-amber-600/40 border border-amber-400 text-amber-200 text-xs font-bold">新手实战教学</span>
+          <span id="tutStepBadge" class="text-xs text-amber-300 font-mono">第 1 / 4 步</span>
+        </div>
+        <button id="btnSkipTutorial" class="aaa-btn px-2.5 py-0.5 text-[11px] text-stone-300">跳过教学 ✕</button>
+      </div>
+      <p id="tutCoachText" class="text-xs sm:text-sm text-stone-100 leading-relaxed mb-2"></p>
+      <div id="tutActionBtnRow" class="hidden justify-end mt-2">
+        <button id="btnTutAck" class="aaa-btn aaa-btn-crimson px-4 py-1.5 text-xs font-bold">明白了，我自己试试！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 军帐整备与神兵武库模态窗 (WAR CAMP & ARMORY MODAL) ==================== -->
+  <div id="campModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-6">
+    <div class="aaa-panel rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- 顶部栏 -->
+      <div class="px-5 py-3.5 border-b border-amber-500/30 flex items-center justify-between bg-black/40">
+        <div class="flex items-center gap-3">
+          <i data-lucide="tent" class="w-5 h-5 text-amber-400"></i>
+          <h2 class="text-lg sm:text-xl font-black font-serif-cn gold-gradient-text tracking-wider">中军大帐 · 五阶武学进阶与百兵神机阁（100种神兵）</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-3 py-1 rounded bg-amber-950/70 border border-amber-500/50 text-xs sm:text-sm text-amber-200 font-bold">
+            军资库银：<span id="campGoldVal" class="text-amber-300 font-mono">600</span> 两
+          </div>
+          <button id="btnSaveGame" class="aaa-btn px-3 py-1.5 rounded text-xs flex items-center gap-1">
+            <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span>保存军档</span>
+          </button>
+          <button id="btnCloseCamp" class="aaa-btn px-3 py-1.5 rounded text-xs">返回战场 ✕</button>
+        </div>
+      </div>
+
+      <!-- 主体双栏 -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左侧英雄列表与详情 (7列) -->
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <div id="campEraRosterBadge" class="text-[11px] text-amber-300/90 bg-amber-950/40 border border-amber-500/30 px-3 py-1 rounded">
+            当前时间线在营将领（随章节剧情推进逐步入队与交接衣钵）
+          </div>
+          <div id="campHeroTabs" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1"></div>
+
+          <div class="bg-black/45 border border-amber-500/25 rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              <img id="campHeroImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="武将" class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl object-cover border-2 border-amber-400 shrink-0" />
+              <div class="flex-1 w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span id="campHeroName" class="text-xl font-black text-amber-200 font-serif-cn">祖逖</span>
+                    <span id="campHeroCourtesy" class="text-xs text-stone-400 ml-1">字士稚</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="btnTrainHero" class="aaa-btn px-2.5 py-1 rounded text-xs flex items-center gap-1">
+                      <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i>
+                      <span>升1级(120两)</span>
+                    </button>
+                    <button id="btnPromoteClass" class="aaa-btn aaa-btn-crimson pulse-gold px-3 py-1 rounded text-xs font-bold flex items-center gap-1">
+                      <span>🎖️ 兵符转职变身 (存<span id="campSealCount">5</span>)</span>
+                    </button>
+                  </div>
+                </div>
+                <div id="campHeroClass" class="text-xs text-amber-400/90 mt-0.5">职业：乞活统帅 · 克制轻甲与影刃</div>
+                <p id="campHeroBio" class="text-xs text-stone-300 mt-2 leading-relaxed"></p>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3 bg-stone-950/80 p-2 rounded border border-stone-800 text-center text-xs">
+                  <div><div class="text-[10px] text-stone-400">等级</div><b id="chLv" class="text-amber-300">3</b></div>
+                  <div><div class="text-[10px] text-stone-400">兵力</div><b id="chHp" class="text-emerald-300">130</b></div>
+                  <div><div class="text-[10px] text-stone-400">武力</div><b id="chAtk" class="text-amber-200">34</b></div>
+                  <div><div class="text-[10px] text-stone-400">统御</div><b id="chDef" class="text-amber-200">18</b></div>
+                  <div><div class="text-[10px] text-stone-400">身法</div><b id="chAgi" class="text-amber-200">16</b></div>
+                  <div><div class="text-[10px] text-stone-400">移动</div><b id="chMove" class="text-sky-300">4</b></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 《火焰纹章》式六阶职业转职与战斗火柴人实时变身预览台！ -->
+            <div class="bg-stone-950/90 border border-amber-500/35 rounded-xl p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                  <span>🔥 六阶职业变身树（点下方阶位可实时预览打斗武士新造型！）</span>
+                </div>
+                <span id="campPreviewTierDesc" class="text-[11px] text-emerald-300 font-semibold">当前实战形态</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <div class="sm:col-span-5 relative h-40 rounded-lg overflow-hidden border border-amber-500/40 bg-black">
+                  <canvas id="campFighterPreviewCanvas" class="w-full h-full block"></canvas>
+                  <div id="campFighterTierTag" class="absolute top-1.5 left-2 px-2 py-0.5 rounded bg-black/75 border border-amber-400/60 text-[10px] text-amber-200 font-bold">一阶 · 轻装剑卒</div>
+                </div>
+                <div class="sm:col-span-7 flex flex-col gap-2">
+                  <div id="campTierStepBtns" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+                  <div id="campTierDetailBox" class="text-[11px] text-stone-300 bg-black/50 border border-stone-800 rounded p-2 leading-relaxed"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 当前穿戴神兵与宝物槽 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-amber-500/20">
+              <div class="bg-stone-900/80 border border-amber-500/30 rounded-lg p-2.5 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] text-amber-400">主战兵刃</div>
+                  <div id="slotWeaponName" class="text-xs font-bold text-stone-100">百炼环首剑 (攻+4)</div>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300">右侧切换</span>
+              </div>
+              <div class="bg-stone-900/80 border border-amber-500/30 rounded-lg p-2.5 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] text-amber-400">奇门甲胄 / 兵书</div>
+                  <div id="slotRelicName" class="text-xs font-bold text-stone-100">玄铁明光铠 (防+4 兵力+20)</div>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300">右侧切换</span>
+              </div>
+            </div>
+
+            <!-- 专属战技一览 -->
+            <div id="campSkillCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- 右侧随军百兵神机阁 (5列：100种手绘图标武器宝甲 + 分类筛选 + 换武器变绝招！) -->
+        <div class="lg:col-span-5 flex flex-col bg-black/45 border border-amber-500/25 rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-amber-500/20">
+            <div>
+              <span class="text-sm font-bold text-amber-300">百兵神机阁（共100件神兵宝甲）</span>
+              <div class="text-[10px] text-amber-200/75">换不同武器会改变攻速、兵刃外观并解锁专属【器魂绝技】！</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnBuyQiPill" class="aaa-btn px-2 py-1 rounded text-[11px] border-sky-400/60 text-sky-200 shrink-0">
+                🧪 购回气丹(60两)·存<span id="campQiPillCount">3</span>
+              </button>
+              <button id="btnBuySeal" class="aaa-btn px-2 py-1 rounded text-[11px] border-amber-400/60 text-amber-200 shrink-0">
+                🎖️ 购转职符(240两)
+              </button>
+            </div>
+          </div>
+          <div id="armoryCatTabs" class="flex flex-wrap gap-1 mb-2.5"></div>
+          <div id="armoryList" class="flex-1 overflow-y-auto custom-scroll space-y-2 max-h-[430px] pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 兵法图鉴与操作指南模态窗 (CODEX / HELP MODAL) ==================== -->
+  <div id="codexModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="aaa-panel rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-amber-500/30 flex items-center justify-between">
+        <h2 class="text-lg font-black font-serif-cn gold-gradient-text tracking-wider">《神州兵略要义》· 阵法走位与兵种克制指南</h2>
+        <button id="btnCloseCodex" class="aaa-btn px-3 py-1 rounded text-xs">关闭 ✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm text-stone-200 leading-relaxed">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-black/45 p-3.5 rounded-xl border border-amber-500/25">
+            <div class="font-bold text-amber-300 mb-1.5">一、兵种相克与侧背奇袭</div>
+            <ul class="space-y-1 text-xs text-stone-300">
+              <li>• <b>抗骑枪将（刘琨）</b>克制<b>重装铁骑</b>：交战伤害 +35%。</li>
+              <li>• <b>重装铁骑 / 霸王戟</b>冲击<b>步弓轻甲</b>：伤害 +20%。</li>
+              <li>• <b>幽燕死士（墨影）</b>专精奇袭：无视敌军周身阻挡（ZOC），穿林如履平地，侧后夹击或林地出击<b>暴击率大幅提升</b>！</li>
+              <li>• <b>雕翎神射（苏若兰）</b>：隔2~3格<b>弯弓射箭</b>免受近战反击（站城墙高台射程+1）；贴身1格自动<b>拔防身小刀连戳两下</b>；绝招【流星火雨】召唤漫天火箭火海！</li>
+            </ul>
+          </div>
+          <div class="bg-black/45 p-3.5 rounded-xl border border-amber-500/25">
+            <div class="font-bold text-amber-300 mb-1.5">二、立体地形与特殊机关</div>
+            <ul class="space-y-1 text-xs text-stone-300">
+              <li>• <b>幽燕密林</b>：闪避 +30%、防御 +2，步骑移耗2，影刃移耗1。</li>
+              <li>• <b>城垣高台</b>：真实高低差，居高临下伤害 +15%，防 +5，连弩射程 +1。</li>
+              <li>• <b>营寨拒马</b>：防御 +4、闪避 +20%，回合开始自动恢复 15% 兵力。</li>
+              <li>• <b>烽火狼烟台</b>：派兵占领并点击【点燃烽火】，全军战意激增 +35、攻击提升！</li>
+              <li>• <b>烈焰焦土</b>：火计或流星火雨制造，敌我停留每回合灼烧损失兵力。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="bg-black/45 p-3.5 rounded-xl border border-amber-500/25">
+          <div class="font-bold text-amber-300 mb-1.5">三、指挥操控说明</div>
+          <p class="text-xs text-stone-300">
+            1. <b>选兵与走位</b>：点击我方未行动武将，地面亮起<span class="text-sky-400 font-bold">青蓝色移动格</span>与<span class="text-rose-400 font-bold">赤红色攻击范围</span>；点击蓝色格移动后弹出军令菜单，若未攻击可随时点击<b>【悔步重选】</b>退回原处。<br/>
+            2. <b>推演与特写</b>：选择普通攻击或无双战技后点击目标，先查看<b>双边战果推演</b>，再次确认即切入横版交锋演出；亦可在右上角切换【特写:关】，直接在3D沙盘施展单挑与大范围群攻轰炸！<br/>
+            3. <b>沙盘镜头</b>：按住左键或单指拖拽平移战场，滚轮缩放，按键盘 <b>Q / E</b> 或顶部旋转按钮 90° 旋转立体视角，按 <b>Space</b> 快速定位主帅。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 战役胜败结算大屏 (VICTORY / DEFEAT MODAL) ==================== -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4">
+    <div class="aaa-panel rounded-2xl w-full max-w-lg p-6 text-center border-amber-400/80 shadow-2xl">
+      <div id="resSubTag" class="text-xs tracking-[0.35em] text-amber-400 mb-1">乾坤战报</div>
+      <h2 id="resTitle" class="text-4xl sm:text-5xl font-black font-serif-cn gold-gradient-text mb-3">大破敌军 · 凯旋</h2>
+      <p id="resDesc" class="text-xs sm:text-sm text-stone-300 leading-relaxed mb-5"></p>
+      <div id="resStatsBox" class="grid grid-cols-3 gap-2.5 bg-black/50 p-3 rounded-xl border border-amber-500/25 mb-5 text-xs">
+        <div><div class="text-stone-400">决战回合</div><b id="resTurns" class="text-lg text-amber-200">5</b></div>
+        <div><div class="text-stone-400">缴获军资</div><b id="resGold" class="text-lg text-amber-300">+450两</b></div>
+        <div><div class="text-stone-400">战术评级</div><b id="resRank" class="text-lg text-emerald-300">甲上 · 神武</b></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btnResCamp" class="aaa-btn px-4 py-2.5 rounded text-xs sm:text-sm font-semibold">军帐整备武库</button>
+        <button id="btnResRetry" class="aaa-btn px-4 py-2.5 rounded text-xs sm:text-sm font-semibold">重战本幕</button>
+        <button id="btnResNext" class="aaa-btn aaa-btn-crimson px-6 py-2.5 rounded text-xs sm:text-sm font-bold tracking-wider">挥师下一幕 ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 《火焰纹章》式转职晋升变身大典弹窗 (CLASS PROMOTION CEREMONY MODAL) ==================== -->
+  <div id="promoModal" style="z-index:60;" class="fixed inset-0 hidden items-center justify-center bg-black/90 p-4">
+    <div class="aaa-panel rounded-2xl w-full max-w-2xl p-6 border-2 border-amber-400 shadow-[0_0_80px_rgba(250,204,21,0.35)] text-center">
+      <div class="text-xs tracking-[0.4em] text-amber-300 font-bold mb-1">将 星 蜕 变 · 转 职 大 典</div>
+      <h2 id="promoHeroHeader" class="text-3xl sm:text-4xl font-black font-serif-cn gold-gradient-text mb-4">祖逖 · 晋升【镇西大将军】！</h2>
+      <div class="grid grid-cols-11 items-center gap-2 mb-4">
+        <div class="col-span-5 bg-stone-950/90 border border-stone-700 rounded-xl p-2">
+          <div id="promoOldTitle" class="text-xs font-bold text-stone-400 mb-1">晋升前：一阶 · 轻装剑卒</div>
+          <div class="h-44 rounded-lg overflow-hidden bg-black border border-stone-800">
+            <canvas id="promoBeforeCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+        <div class="col-span-1 flex flex-col items-center justify-center text-yellow-300 font-black text-2xl">
+          <span>➔</span>
+          <span class="text-[10px] text-amber-300 mt-1">蜕变</span>
+        </div>
+        <div class="col-span-5 bg-amber-950/35 border-2 border-yellow-400 rounded-xl p-2 shadow-[0_0_25px_rgba(250,204,21,0.28)]">
+          <div id="promoNewTitle" class="text-xs font-black text-yellow-300 mb-1">晋升后：二阶 · 百夫剑校</div>
+          <div class="h-44 rounded-lg overflow-hidden bg-black border border-amber-400/60">
+            <canvas id="promoAfterCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+      <div id="promoBonusDesc" class="text-xs sm:text-sm text-amber-100 bg-black/60 border border-amber-500/35 rounded-lg p-3 mb-4 leading-relaxed"></div>
+      <button id="btnClosePromo" class="aaa-btn aaa-btn-crimson pulse-gold px-8 py-2.5 rounded-lg text-sm font-black tracking-widest">
+        披挂新形态 · 继续征战！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 模块化核心游戏脚本 ==================== -->
+  <script src="src/graphics/inkAssetCache.js"></script>
+  <script src="src/audio/soundEngine.js"></script>
+  <script src="src/data/armoryCatalog.js"></script>
+  <script src="src/data/classPromotions.js"></script>
+  <script src="src/data/gameData.js"></script>
+  <script src="src/graphics/threeBoard.js"></script>
+  <script src="src/graphics/cutinCinema.js"></script>
+  <script src="src/core/battleController.js"></script>
+</body>
+</html>

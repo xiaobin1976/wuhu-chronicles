@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+_unpack_tmp/
+media/
+*.mp4
+*.webm
